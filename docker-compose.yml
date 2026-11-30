@@ -1,0 +1,25 @@
+services:
+  classifier:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: adapter-classifier:local
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    environment:
+      # Shared residency budget across all concurrently served batches.
+      ADAPTER_RESIDENCY_CAPACITY: "${ADAPTER_RESIDENCY_CAPACITY:-2}"
+      # Artificial delay per adapter load so "loading occupies a slot" is
+      # observable in /adapters and on /docs.
+      ADAPTER_LOAD_DELAY_MS: "${ADAPTER_LOAD_DELAY_MS:-250}"
+      ARTIFACT_DIR: /app/artifacts
+      ADAPTER_DIR: /app/artifacts/adapters
+    volumes:
+      # Adapters stay on the host so they can be swapped without a rebuild.
+      - ./artifacts/adapters:/app/artifacts/adapters:ro
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 512M
