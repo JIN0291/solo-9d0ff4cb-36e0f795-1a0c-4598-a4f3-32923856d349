@@ -44,12 +44,13 @@ async def _run(app, payloads):
             return responses, snap, max_occupied, max_resident
 
 
-def test_concurrent_batches_never_exceed_shared_capacity(artifact_root: Path):
+def test_concurrent_batches_never_exceed_shared_capacity(artifact_root: Path, tmp_path: Path):
     app = create_app(
         artifact_dir=artifact_root,
         adapter_dir=artifact_root / "adapters",
         residency_capacity=2,
         load_delay_ms=80,
+        registry_db=tmp_path / "registry.sqlite3",
     )
     batch_a = {"items": [item("finance", f) for f in (FEATURES, FEATURES_B, FEATURES_C, FEATURES)]}
     batch_b = {

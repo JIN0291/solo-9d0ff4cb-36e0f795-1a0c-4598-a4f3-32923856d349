@@ -24,7 +24,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 
-from .model import AdapterWeights
+from .model import AdapterWeights, weight_version
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +110,7 @@ class AdapterStore:
                     "pins": entry.pins,
                     "in_use": entry.in_use,
                     "rank": int(entry.weights.a.shape[1]),
+                    "weight_version": weight_version(entry.weights),
                     "resident_seconds": round(now - entry.loaded_at, 3),
                 }
                 for name, entry in sorted(self._resident.items())

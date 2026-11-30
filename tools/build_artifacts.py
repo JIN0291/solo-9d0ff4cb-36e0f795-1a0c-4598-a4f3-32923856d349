@@ -79,9 +79,55 @@ def build(out_dir: Path) -> None:
     print(f"wrote base model and {len(ADAPTERS) + 1} adapter files to {out_dir}")
 
 
+def build_adapter_variant(
+    adapter_root: Path, name: str, variant_seed: int
+) -> tuple:
+    """Write a same-named adapter with *different* deterministic weights.
+
+    Used to exercise the "same adapter name, swapped weights" scenario: the
+    new file keeps shapes (D_IN, RANK) / (RANK, N_CLASSES) but every array is
+    regenerated from another seed, so its content hash (weight version) and
+    its predictions differ from the original artifact.
+    """
+    if name not in ADAPTERS:
+        raise KeyError(f"unknown adapter {name!r}; known: {sorted(ADAPTERS)}")
+    spec = ADAPTERS[name]
+    rng = np.random.default_rng(variant_seed)
+    a = rng.normal(0.0, 1.0, size=(D_IN, RANK))
+    b = rng.normal(0.0, 1.0, size=(RANK, N_CLASSES))
+    mask = np.zeros(N_CLASSES)
+    mask[spec["classes"]] = 1.0
+    b = b * mask[None, :] * spec["scale"]
+    path = adapter_root / f"{name}.npz"
+    np.savez(path, a=a, b=b)
+    return a, b
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--out", type=Path, default=Path(__file__).resolve().parent.parent / "artifacts"
     )
-    build(parser.parse_args().out)
+    parser.add_argument(
+        "--swap-adapter",
+        choices=sorted(ADAPTERS),
+        help="Instead of rebuilding everything, overwrite this adapter's .npz "
+        "with a deterministic alternate weight set (same name, new version).",
+    )
+    parser.add_argument(
+        "--variant-seed",
+        type=int,
+        default=909,
+        help="Seed for --swap-adapter; changing it produces another version.",
+    )
+    args = parser.parse_args()
+    if args.swap_adapter:
+        build_adapter_variant(
+            args.out / "adapters", args.swap_adapter, args.variant_seed
+        )
+        print(
+            f"swapped adapter {args.swap_adapter!r} in {args.out / 'adapters'} "
+            f"with variant seed {args.variant_seed}"
+        )
+    else:
+        build(args.out)

@@ -16,7 +16,7 @@ import uuid
 import numpy as np
 
 from .adapters import AdapterLoadError, AdapterStore
-from .model import LinearClassifier
+from .model import LinearClassifier, weight_version
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +82,10 @@ class Predictor:
                     compute_start = time.perf_counter()
                     logits = self._base.logits(vector, weights)
                     label = int(np.argmax(logits))
+                    # Version the exact weights this row was scored with.
+                    # A same-named file swapped on disk later cannot rewrite
+                    # this identifier.
+                    version = weight_version(weights)
                     probs = (
                         self._softmax(logits) if return_probabilities else None
                     )
@@ -100,6 +104,7 @@ class Predictor:
                 "adapter": adapter,
                 "label": label,
                 "label_name": self._labels[label],
+                "weight_version": version,
                 "logits": [float(x) for x in logits],
             }
             if probs is not None:

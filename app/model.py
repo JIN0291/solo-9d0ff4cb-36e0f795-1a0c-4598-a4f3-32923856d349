@@ -8,6 +8,7 @@ just a couple of small arrays that can be loaded from disk atomically.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 
 import numpy as np
@@ -21,6 +22,25 @@ class AdapterWeights:
 
     def delta(self) -> np.ndarray:
         return self.a @ self.b
+
+
+def weight_version(weights: AdapterWeights) -> str:
+    """Stable content id for the exact weights a row was scored with.
+
+    The digest covers the adapter name, dtypes, shapes and the raw bytes of
+    both factor matrices.  Re-loading an unchanged same-named file yields the
+    same version; replacing the file with different arrays yields a different
+    one, even though the adapter name on disk did not change.
+    """
+    digest = hashlib.sha256()
+    digest.update(weights.name.encode("utf-8"))
+    digest.update(b"\x00")
+    for array in (weights.a, weights.b):
+        canonical = np.ascontiguousarray(array, dtype=np.float64)
+        digest.update(str(canonical.dtype).encode("ascii"))
+        digest.update(str(canonical.shape).encode("ascii"))
+        digest.update(canonical.tobytes())
+    return "sha256:" + digest.hexdigest()
 
 
 class LinearClassifier:

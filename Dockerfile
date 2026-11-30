@@ -13,6 +13,9 @@ COPY app ./app
 COPY artifacts ./artifacts
 COPY tools ./tools
 
+# Writable, volume-mounted home for the SQLite prediction/review registry.
+RUN mkdir -p /app/data
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \

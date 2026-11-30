@@ -24,7 +24,7 @@ def artifact_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture()
-def make_client(artifact_root: Path):
+def make_client(artifact_root: Path, tmp_path: Path):
     clients: list[TestClient] = []
 
     def _make(capacity: int = 2, load_delay_ms: int = 0) -> TestClient:
@@ -33,6 +33,7 @@ def make_client(artifact_root: Path):
             adapter_dir=artifact_root / "adapters",
             residency_capacity=capacity,
             load_delay_ms=load_delay_ms,
+            registry_db=tmp_path / "registry.sqlite3",
         )
         client = TestClient(app)
         client.__enter__()

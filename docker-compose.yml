@@ -14,12 +14,19 @@ services:
       ADAPTER_LOAD_DELAY_MS: "${ADAPTER_LOAD_DELAY_MS:-250}"
       ARTIFACT_DIR: /app/artifacts
       ADAPTER_DIR: /app/artifacts/adapters
+      # SQLite registry: predictions and human reviews survive restarts.
+      REGISTRY_DB: /app/data/predictions.sqlite3
     volumes:
       # Adapters stay on the host so they can be swapped without a rebuild.
       - ./artifacts/adapters:/app/artifacts/adapters:ro
+      # Persistent prediction/review datastore across container restarts.
+      - classifier-data:/app/data
     restart: unless-stopped
     deploy:
       resources:
         limits:
           cpus: "2.0"
           memory: 512M
+
+volumes:
+  classifier-data:
